@@ -1,0 +1,68 @@
+# ============================
+# BACKEND (Python / FastAPI)
+# ============================
+
+# Ambientes virtuais
+.venv/
+.venv.venv/
+venv/
+ENV/
+env/
+
+# Arquivos de dependências locais
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.sqlite3
+*.db
+
+# Configs de IDE/Editor
+.vscode/
+.idea/
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# ============================
+# FRONTEND (React + Vite + Tailwind)
+# ============================
+
+# Dependências
+node_modules/
+
+# Build / output
+dist/
+build/
+.cache/
+.temp/
+
+# Arquivos de log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Configs locais
+*.local
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# ============================
+# GERAIS
+# ============================
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Arquivos de backup
+*.swp
+*.swo
+*.tmp
+*.bak
+*.old
