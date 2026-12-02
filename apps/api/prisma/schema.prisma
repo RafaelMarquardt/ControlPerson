@@ -1,0 +1,174 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Usuario {
+  id_usuario   Int        @id @default(autoincrement())
+  nome         String     @db.VarChar(100)
+  email        String     @unique @db.VarChar(120)
+  senha_hash   String     @db.VarChar(255)
+  ativo        Boolean    @default(true)
+  data_criacao DateTime   @default(now()) @db.DateTime(0)
+  carteiras    Carteira[]
+  cupons       CupomFiscal[]
+  importacoes_cartao ImportacaoCartao[]
+
+  @@map("usuario")
+}
+
+model Carteira {
+  id_carteira      Int        @id @default(autoincrement())
+  nome             String     @db.VarChar(100)
+  descricao        String?    @db.Text
+  id_usuario_admin Int
+  ativo            Boolean    @default(true)
+  data_criacao     DateTime   @default(now()) @db.DateTime(0)
+  admin            Usuario    @relation(fields: [id_usuario_admin], references: [id_usuario], onDelete: Restrict)
+  portadores       Portador[]
+
+  @@index([id_usuario_admin])
+  @@map("carteira")
+}
+
+enum TipoPortador {
+  dinheiro
+  conta
+  cartao_credito
+  pix
+}
+
+model Portador {
+  id_portador   Int          @id @default(autoincrement())
+  id_carteira   Int
+  nome          String       @db.VarChar(100)
+  tipo          TipoPortador
+  descricao     String?      @db.Text
+  saldo_inicial Decimal      @default(0) @db.Decimal(12, 2)
+  ativo         Boolean      @default(true)
+  carteira      Carteira     @relation(fields: [id_carteira], references: [id_carteira], onDelete: Restrict)
+  lancamentos   Lancamento[]
+  importacoes_cartao ImportacaoCartao[]
+
+  @@index([id_carteira])
+  @@map("portador")
+}
+
+// Definicao minima: o backend antigo referenciava esta tabela sem declarar o modelo.
+// Confira o schema real antes de adotar migrations em um banco existente.
+model Analitica {
+  id_analitica Int          @id @default(autoincrement())
+  nome         String       @db.VarChar(100)
+  lancamentos  Lancamento[]
+
+  @@map("analitica")
+}
+
+enum TipoLancamento {
+  entrada
+  saida
+}
+
+model Lancamento {
+  id_lancamento   Int            @id @default(autoincrement())
+  id_portador     Int
+  id_analitica    Int
+  valor          Decimal        @db.Decimal(12, 2)
+  tipo           TipoLancamento
+  descricao      String?        @db.Text
+  data_lancamento DateTime       @db.Date
+  pago           Boolean        @default(false)
+  data_pagamento DateTime?       @db.Date
+  portador       Portador        @relation(fields: [id_portador], references: [id_portador], onDelete: Restrict)
+  analitica      Analitica       @relation(fields: [id_analitica], references: [id_analitica], onDelete: Restrict)
+  conciliacao_cartao ItemExtratoCartao?
+
+  @@index([id_portador, data_lancamento])
+  @@index([id_analitica])
+  @@map("lancamento")
+}
+
+model CupomFiscal {
+  id_cupom       Int        @id @default(autoincrement())
+  id_usuario     Int
+  chave          String     @db.Char(44)
+  emitente       String     @db.VarChar(200)
+  cnpj           String     @db.Char(14)
+  uf             String     @db.Char(2)
+  data_emissao   DateTime   @db.DateTime(0)
+  valor_total    Decimal    @db.Decimal(12, 2)
+  ajuste         Decimal    @db.Decimal(12, 2)
+  data_importacao DateTime  @default(now()) @db.DateTime(0)
+  usuario        Usuario    @relation(fields: [id_usuario], references: [id_usuario], onDelete: Restrict)
+  itens          ItemCupom[]
+
+  @@unique([id_usuario, chave])
+  @@index([id_usuario, data_emissao])
+  @@map("cupom_fiscal")
+}
+
+model ItemCupom {
+  id_item       Int         @id @default(autoincrement())
+  id_cupom      Int
+  numero        Int
+  descricao     String      @db.VarChar(250)
+  ncm           String?     @db.VarChar(8)
+  quantidade    Decimal     @db.Decimal(15, 4)
+  unidade       String      @db.VarChar(10)
+  valor         Decimal     @db.Decimal(12, 2)
+  contabiliza   Boolean     @default(true)
+  categoria     String      @db.VarChar(30)
+  origem_classificacao String @db.VarChar(30)
+  confianca     String      @db.VarChar(10)
+  cupom         CupomFiscal @relation(fields: [id_cupom], references: [id_cupom], onDelete: Cascade)
+
+  @@unique([id_cupom, numero])
+  @@index([categoria])
+  @@map("item_cupom")
+}
+
+model ImportacaoCartao {
+  id_importacao Int      @id @default(autoincrement())
+  id_usuario    Int
+  id_portador   Int
+  banco         String   @db.VarChar(30)
+  nome_arquivo  String   @db.VarChar(180)
+  referencia    String   @db.Char(7)
+  total_fatura  Decimal  @db.Decimal(12, 2)
+  hash          String   @db.Char(64)
+  criado_em     DateTime @default(now()) @db.DateTime(0)
+  usuario       Usuario  @relation(fields: [id_usuario], references: [id_usuario], onDelete: Restrict)
+  portador      Portador @relation(fields: [id_portador], references: [id_portador], onDelete: Restrict)
+  itens         ItemExtratoCartao[]
+
+  @@unique([id_usuario, id_portador, hash])
+  @@index([id_usuario, criado_em])
+  @@map("importacao_cartao")
+}
+
+model ItemExtratoCartao {
+  id_item        Int      @id @default(autoincrement())
+  id_importacao  Int
+  numero         Int
+  data_compra    DateTime @db.Date
+  descricao      String   @db.VarChar(250)
+  valor          Decimal  @db.Decimal(12, 2)
+  natureza       String   @db.VarChar(20)
+  categoria      String   @db.VarChar(30)
+  fingerprint    String   @db.Char(64)
+  possivel_duplicidade Boolean @default(false)
+  estado         String   @default("pendente") @db.VarChar(20)
+  versao         Int      @default(0)
+  id_lancamento  Int?     @unique
+  conciliado_em  DateTime? @db.DateTime(0)
+  importacao     ImportacaoCartao @relation(fields: [id_importacao], references: [id_importacao], onDelete: Restrict)
+  lancamento     Lancamento? @relation(fields: [id_lancamento], references: [id_lancamento], onDelete: Restrict)
+
+  @@unique([id_importacao, numero])
+  @@index([fingerprint])
+  @@index([id_importacao, estado])
+  @@map("item_extrato_cartao")
+}

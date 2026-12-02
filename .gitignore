@@ -1,5 +1,5 @@
 # ============================
-# BACKEND (Python / FastAPI)
+# BACKEND (Node.js / Prisma)
 # ============================
 
 # Ambientes virtuais
@@ -66,3 +66,5 @@ Thumbs.db
 *.tmp
 *.bak
 *.old
+
+coverage/

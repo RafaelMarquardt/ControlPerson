@@ -1,0 +1,26 @@
+{
+  "name": "controlperson",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace @controlperson/api --",
+    "dev:web": "npm run dev --workspace @controlperson/web --",
+    "build": "npm run build --workspace @controlperson/api && npm run build --workspace @controlperson/web",
+    "start": "npm start --workspace @controlperson/api",
+    "test": "npm test --workspace @controlperson/api",
+    "lint": "npm run lint --workspace @controlperson/web",
+    "db:generate": "npm run db:generate --workspace @controlperson/api",
+    "db:validate": "npm run db:validate --workspace @controlperson/api",
+    "db:migrate": "npm run db:migrate --workspace @controlperson/api --",
+    "db:deploy": "npm run db:deploy --workspace @controlperson/api",
+    "db:studio": "npm run db:studio --workspace @controlperson/api",
+    "db:seed": "npm run db:seed --workspace @controlperson/api"
+  }
+}
